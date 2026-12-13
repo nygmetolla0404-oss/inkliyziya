@@ -100,7 +100,7 @@
 
   // ───── АУДИОГИД АЛДАР: текст → клип из аудиоспрайта (js/sound.json) + видео на прозрачном фоне ─────
   let SND = {};
-  E.sndReady = fetch('js/sound.json').then((r) => r.json()).then((j) => (SND = j)).catch(() => {});
+  E.sndReady = fetch('js/sound.json?v=6').then((r) => r.json()).then((j) => (SND = j)).catch(() => {});
   E.clip = (t) => SND[t];
   const audio = new Audio(); audio.preload = 'auto'; E.audio = audio;
   let token = 0, last = [], paused = false, blocked = null, clipEnd = 0, clipT = null;
@@ -112,6 +112,7 @@
   audio.addEventListener('timeupdate', () => { if (clipEnd && audio.currentTime >= clipEnd) endClip(); });
   audio.addEventListener('ended', () => endClip());
   function endClip() { clipEnd = 0; clearTimeout(clipT); audio.pause(); const r = audio._res; audio._res = null; r && r(); }
+  let act = false; E.activated = () => act || !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
   const voiceOn = () => E.has('sound') && !E.muted;
   function one(text, my) {
     return new Promise((res) => {
@@ -119,21 +120,26 @@
       x.g.classList.add('has');
       const c = SND[text];
       const readMs = Math.max(1800, text.length * 62);
-      const fallback = () => { talk(true); setTimeout(res, readMs); };
+      const fallback = () => { talk(!voiceOn()); setTimeout(res, readMs); }; // без записи Алдар не двигается беззвучно
       if (!c || !voiceOn()) return fallback();
       const src = 'sound/' + c[0] + '.mp3';
       audio._res = res; clipEnd = c[1] + c[2] + 0.04;
       clearTimeout(clipT); clipT = setTimeout(() => { if (audio._res === res) endClip(); }, (c[2] + 2.5) * 1000);
-      const go = () => { try { audio.currentTime = c[1]; } catch (e) {} audio.muted = false; };
-      let p;
-      if (!audio.src.endsWith(src)) { audio.src = src; audio.muted = true; audio.addEventListener('loadedmetadata', go, { once: true }); p = audio.play(); }
-      else { go(); p = audio.play(); }
-      p.then(() => { if (my === token) talk(true); }).catch((e) => {
-        if (e && e.name === 'NotAllowedError') {
-          x.sub.innerHTML = `${E.esc(text)}<br><small class="g-tap">${ic('play')} Нажми в любом месте, чтобы услышать голос</small>`;
-          blocked = () => audio.play().then(() => talk(true)).catch(() => { endClip(); });
-          clearTimeout(clipT); clipT = setTimeout(() => { if (audio._res === res) { blocked = null; endClip(); } }, readMs + 4000);
-        } else { audio._res = null; clipEnd = 0; fallback(); }
+      const go = () => { try { audio.currentTime = c[1]; } catch (e) {} };
+      const start = () => { if (audio.readyState >= 1) { go(); audio.muted = false; return audio.play(); } audio.muted = true; const p = audio.play(); audio.addEventListener('loadedmetadata', () => { go(); audio.muted = E.muted; }, { once: true }); return p; };
+      if (!audio.src.endsWith(src)) { audio.src = src; audio.load(); }
+      // до первого касания браузер не даёт звучать голосу: ждём касания, Алдар не «говорит» беззвучно
+      const ask = () => {
+        talk(false);
+        x.sub.innerHTML = `${E.esc(text)}<br><small class="g-tap">${ic('play')} Нажми в любом месте, чтобы услышать Алдара</small>`;
+        clearTimeout(clipT);
+        blocked = () => { if (my !== token) return; x.sub.textContent = text; clipT = setTimeout(() => { if (audio._res === res) endClip(); }, (c[2] + 3) * 1000); start().then(() => { if (my === token) talk(true); }).catch(() => endClip()); };
+        clipT = setTimeout(() => { if (audio._res === res) { blocked = null; endClip(); } }, readMs + 20000);
+      };
+      if (!E.activated()) return ask();
+      start().then(() => { if (my === token) talk(true); }).catch((e) => {
+        if (e && e.name === 'NotAllowedError') ask();
+        else { audio._res = null; clipEnd = 0; fallback(); }
       });
     });
   }
@@ -198,8 +204,8 @@
     who.onclick = () => { if (moved) return; if (x.g.classList.contains('min')) setMin(false); else G.replay(); };
     who.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); who.onclick(); } });
     addEventListener('resize', () => { if (x.g.classList.contains('moved')) { const r = x.g.getBoundingClientRect(); put(r.left, r.top); } });
-    document.addEventListener('pointerdown', () => { E.ac(); if (blocked) { const f = blocked; blocked = null; f(); } }, true);
-    document.addEventListener('keydown', () => { E.ac(); if (blocked) { const f = blocked; blocked = null; f(); } }, true);
+    document.addEventListener('pointerdown', () => { act = true; E.ac(); if (blocked) { const f = blocked; blocked = null; f(); } }, true);
+    document.addEventListener('keydown', () => { act = true; E.ac(); if (blocked) { const f = blocked; blocked = null; f(); } }, true);
   });
 
   // ───── «одна кнопка»: Пробел переводит фокус по кнопкам, Enter нажимает ─────
