@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Ключ для каждого · 3D-мир информатики</title>
+<meta name="claude:search" content="Ключ для каждого — инклюзивная 3D-игра по информатике для 5 класса: карта Казахстана с 13 живыми мирами, по которым ребёнок ходит с роботом-напарником. На станциях 3D-персонажи показывают урок (например, садятся за компьютер и открывают системный блок), а затем идут миссии: сортировка, поиск процессора, программирование черепашки, смешивание цветов. Есть стартовая игра-настройка, аудиогид, инструменты доступности и панель учителя.">
+<meta name="description" content="Инклюзивный 3D-мир для уроков информатики в 5 классе: 13 миров на карте Казахстана, 34 урока, живые 3D-сцены и миссии. Автор: Агезова Зулейха Иламиевна, «Общеобразовательная школа-гимназия №44».">
+<link rel="icon" href="media/aldar.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Montserrat:wght@800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="m-title">
+<canvas id="gl" aria-hidden="true"></canvas>
+<div id="labels"></div>
+<div id="flash"></div>
+<div id="loader"><div class="ld-key"></div><b>Открываем страну Информатики…</b><small id="ldInfo"></small></div>
+<div id="sr" class="sr-only" aria-live="polite"></div>
+<div id="ruler" hidden></div>
+
+<!-- ТИТУЛ -->
+<section id="s-title" class="screen">
+  <div class="t-card">
+    <div class="kicker">Информатика и ИИ · 5 класс · 3D-мир</div>
+    <h1>Ключ <span>для каждого</span></h1>
+    <p class="t-sub">13 живых миров на карте Казахстана · 34 урока · смотрим в 3D, пробуем руками, получаем ключ</p>
+    <div class="t-btns">
+      <button class="btn big gold" id="btnPlay" type="button"><i data-ic="play"></i> Играть</button>
+      <button class="btn big ghost" data-go="map" type="button"><i data-ic="map"></i> Карта миров</button>
+      <button class="btn big ghost" data-go="trailer" type="button"><i data-ic="star"></i> Трейлер</button>
+    </div>
+    <div class="t-author" data-go="author" role="button" tabindex="0">
+      <img src="img/author.jpg" alt="Автор">
+      <div><small>Автор идеи</small><b>Агезова Зулейха Иламиевна</b><span>Учитель информатики · «Общеобразовательная школа-гимназия №44»</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- КТО ИГРАЕТ -->
+<section id="s-who" class="screen page"><div class="pg-scroll"><div class="who-card card scan-root"><h2>Кто играет?</h2><p class="muted">Выбери себя или начни игру-настройку.</p><div class="who-list" id="whoList"></div><button class="btn big gold" id="whoNew" type="button"><i data-ic="spark"></i> Я новенький — начать</button><div class="class-join" id="whoClass"></div></div></div></section>
+
+<!-- ИГРА-НАСТРОЙКА -->
+<section id="s-diag" class="screen hud">
+  <div class="diag-card card scan-root" role="dialog" aria-label="Игра-настройка">
+    <div class="diag-top"><div class="dots" id="diagDots"></div><button class="btn sm ghost" id="diagSkip" type="button">Пропустить</button></div>
+    <div id="diagBody"></div>
+  </div>
+</section>
+
+<!-- КАРТА -->
+<section id="s-map" class="screen hud">
+  <div class="map-top">
+    <div class="who" id="mapWho"></div>
+    <div class="map-title"><small>Страна Информатики</small><b>Нажми на портал — полетим в мир</b></div>
+    <button class="tools-pill" id="mapTools" type="button"></button><div class="stars-pill" id="mapStars"></div>
+  </div>
+  <div class="map-hint"><i data-ic="mouse"></i> Крути карту мышью или пальцем · колёсико — ближе</div>
+</section>
+
+<!-- МИР -->
+<section id="s-world" class="screen hud">
+  <div class="w-top">
+    <button class="btn sm ghost" id="wBack" type="button"><i data-ic="map"></i> Карта</button>
+    <div class="w-name"><small id="wPlace"></small><b id="wTitle"></b></div>
+    <div class="lv-dots" id="lvDots"></div>
+    <button class="btn sm ghost" id="wTools" type="button"><i data-ic="hammer"></i> Мои инструменты</button>
+  </div>
+  <aside class="panel scan-root" id="panel" hidden>
+    <header>
+      <div class="p-num" id="pNum">1</div>
+      <div class="p-h"><small id="pSub"></small><h2 id="pTitle"></h2></div>
+      <button class="ic" id="pFold" type="button" title="Свернуть панель" aria-label="Свернуть панель"><i data-ic="minus"></i></button>
+    </header>
+    <div class="plan" id="pPlan"></div>
+    <div class="p-body" id="pBody"></div>
+    <div class="p-foot" id="pFoot"></div>
+    <details class="p-teacher" id="pTeacher"><summary><i data-ic="users"></i> Работа в классе</summary><div></div></details>
+  </aside>
+  <div class="research" id="research">
+    <button class="rb" id="rLens" type="button" title="Лупа: нажми на предмет — узнаешь, что это"><i data-ic="target"></i><span>Лупа</span></button>
+    <button class="rb" id="rXray" type="button" title="Рентген: видно, что внутри"><i data-ic="bolt"></i><span>Рентген</span></button>
+    <button class="rb" id="rGo" type="button" title="Идти к станции"><i data-ic="walk"></i><span>К станции</span></button>
+  </div>
+  <div id="joy" title="Джойстик"><i></i></div>
+  <div class="ctl-hint"><i data-ic="joystick"></i> Стрелки или W A S D · нажми на землю — герой пойдёт туда</div>
+  <div id="worldLoad" hidden><div class="ld-key"></div><b>Мир загружается…</b></div>
+</section>
+
+<!-- СТРАНИЦЫ -->
+<section id="s-route" class="screen page"><div class="pg-scroll" id="routeBody"></div></section>
+<section id="s-teacher" class="screen page"><div class="pg-scroll" id="teacherBody"></div></section>
+<section id="s-ped" class="screen page"><div class="pg-scroll" id="pedBody"></div></section>
+<section id="s-author" class="screen page"><div class="pg-scroll" id="authorBody"></div></section>
+
+<!-- ТРЕЙЛЕР (снят в 3D-движке) -->
+<section id="s-trailer" class="screen hud">
+  <div class="tr-cap" id="trCap"></div>
+  <div class="tr-bar"><span id="trNum"></span><button class="btn sm ghost" id="trClose" type="button"><i data-ic="close"></i> Закрыть</button></div>
+</section>
+
+<!-- ИНСТРУМЕНТЫ -->
+<div class="drawer card scan-root" id="tools" hidden role="dialog" aria-label="Мои инструменты">
+  <header><h2><i data-ic="hammer"></i> Мои инструменты</h2><button class="ic" id="toolsClose" type="button" aria-label="Закрыть"><i data-ic="close"></i></button></header>
+  <p class="muted">Включай то, что помогает. Можно менять в любой момент.</p>
+  <div class="tool-list" id="toolList"></div>
+</div>
+
+<!-- АУДИОГИД АЛДАР -->
+<div id="guide" class="c-bl">
+  <div class="g-bubble">
+    <div class="g-name"><span class="dot"></span><b>Алдар</b> · твой гид</div>
+    <div class="g-sub" id="gSub">Привет! Я Алдар.</div>
+    <div class="g-ctl">
+      <button class="ic" id="gPlay" type="button" title="Пауза / продолжить" aria-label="Пауза или продолжить"><i data-ic="pause"></i></button>
+      <button class="ic" id="gRe" type="button" title="Повторить" aria-label="Повторить"><i data-ic="replay"></i></button>
+      <button class="ic" id="gMute" type="button" title="Голос вкл/выкл" aria-label="Голос"><i data-ic="sound"></i></button>
+      <button class="ic" id="gMusic" type="button" title="Музыка" aria-label="Музыка"><i data-ic="music"></i></button>
+      <button class="ic" id="gTxt" type="button" title="Субтитры" aria-label="Субтитры"><i data-ic="book"></i></button>
+      <button class="ic" id="gCorner" type="button" title="Перенести в другой угол" aria-label="Перенести в другой угол"><i data-ic="arrowR"></i></button>
+      <button class="ic" id="gMin" type="button" title="Свернуть (голос продолжит звучать)" aria-label="Свернуть"><i data-ic="minus"></i></button>
+    </div>
+  </div>
+  <div class="g-who" id="gWho" title="Алдар: перетащи в любое место · нажми — повторить" tabindex="0" role="button" aria-label="Алдар, аудиогид">
+    <video id="gVid" muted playsinline loop preload="auto" poster="media/aldar.png"></video>
+    <span class="g-wave"><i></i><i></i><i></i></span>
+  </div>
+</div>
+
+<!-- МЕНЮ -->
+<nav id="dock">
+  <button data-go="title" type="button"><i data-ic="home"></i><span>Главная</span></button>
+  <button data-go="map" type="button"><i data-ic="map"></i><span>Карта</span></button>
+  <button data-go="route" type="button"><i data-ic="route"></i><span>Мой путь</span></button>
+  <button data-go="trailer" type="button"><i data-ic="star"></i><span>Трейлер</span></button>
+  <button data-go="ped" type="button"><i data-ic="idea"></i><span>Педидея</span></button>
+  <button data-go="teacher" type="button"><i data-ic="teacher"></i><span>Учителю</span></button>
+  <button data-go="author" type="button"><i data-ic="author"></i><span>Автор</span></button>
+</nav>
+
+<div id="modal" hidden></div>
+<div id="toast" role="status"></div>
+<div id="fx"></div>
+
+<script src="lib/three.min.js"></script>
+<script src="lib/GLTFLoader.js"></script>
+<script src="lib/SkeletonUtils.js"></script>
+<script src="js/data.js"></script>
+<script src="js/kaz.js"></script>
+<script src="js/icons.js"></script>
+<script src="js/models.js"></script>
+<script src="js/core.js"></script>
+<script src="js/cloud.js"></script>
+<script src="js/world.js"></script>
+<script src="js/map.js"></script>
+<script src="js/tech.js"></script>
+<script src="js/learn.js"></script>
+<script src="js/quest.js"></script>
+<script>document.querySelectorAll("i[data-ic]").forEach((e)=>{e.outerHTML=ic(e.dataset.ic)})</script>
+<script src="js/app.js"></script>
+</body>
+</html>
